@@ -23,7 +23,7 @@ Comments are found with treesitter, so it works in any language that has a parse
 
 ```lua
 {
-  "YOUR_USERNAME/hide-comments.nvim",
+  "dunestorm333/hide-comments.nvim",
   cmd = "HideComments",
   keys = {
     { "<leader>u/", function() require("hide-comments").toggle() end, desc = "Toggle hide comments" },
@@ -34,7 +34,7 @@ Comments are found with treesitter, so it works in any language that has a parse
 
 ### Other plugin managers
 
-Install `YOUR_USERNAME/hide-comments.nvim` as usual. Calling `setup()` is only needed to change the defaults.
+Install `dunestorm333/hide-comments.nvim` as usual. Calling `setup()` is only needed to change the defaults.
 
 ## Usage
 
