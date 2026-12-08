@@ -1,0 +1,66 @@
+*hide-comments.txt*    Completely hide whole-line comments
+
+==============================================================================
+CONTENTS                                              *hide-comments-contents*
+
+  1. Introduction ............................ |hide-comments-intro|
+  2. Requirements ............................ |hide-comments-requirements|
+  3. Commands ................................ |hide-comments-commands|
+  4. Lua API ................................. |hide-comments-api|
+  5. Configuration ........................... |hide-comments-config|
+  6. Notes ................................... |hide-comments-notes|
+
+==============================================================================
+1. INTRODUCTION                                          *hide-comments-intro*
+
+hide-comments.nvim hides every comment that occupies whole lines, using
+treesitter to find comments and the `conceal_lines` extmark option to remove
+them from the display. Trailing comments after code are left visible.
+
+==============================================================================
+2. REQUIREMENTS                                   *hide-comments-requirements*
+
+- Neovim 0.11 or newer
+- A treesitter parser for the buffer's language
+
+==============================================================================
+3. COMMANDS                                           *hide-comments-commands*
+
+                                                               *:HideComments*
+:HideComments [toggle|on|off]
+    Toggle, hide or show comments in the current buffer. Defaults to
+    `toggle`.
+
+==============================================================================
+4. LUA API                                                 *hide-comments-api*
+
+All functions take an optional buffer number (0 or nil = current buffer).
+
+require("hide-comments").toggle({buf})              *hide-comments.toggle()*
+require("hide-comments").hide({buf})                  *hide-comments.hide()*
+require("hide-comments").show({buf})                  *hide-comments.show()*
+require("hide-comments").is_hidden({buf})        *hide-comments.is_hidden()*
+
+==============================================================================
+5. CONFIGURATION                                        *hide-comments-config*
+
+Calling setup() is optional. Defaults:
+>lua
+    require("hide-comments").setup({
+      update_events = { "TextChanged", "InsertLeave" },
+      hide_on_cursor_line = false,
+    })
+<
+update_events         Events that re-scan the buffer while comments are
+                      hidden.
+hide_on_cursor_line   Keep hidden lines hidden when the cursor is on them
+                      in normal mode (adds "n" to 'concealcursor').
+
+==============================================================================
+6. NOTES                                                 *hide-comments-notes*
+
+- Hidden lines remain in the file; line numbers will skip.
+- `conceal_lines` requires 'conceallevel' > 0. The plugin sets it to 2 in
+  windows where it is 0.
+
+ vim:tw=78:ts=8:ft=help:norl:
