@@ -28,7 +28,7 @@ Comments are found with treesitter, so it works in any language that has a parse
   "dunestorm333/hide-comments.nvim",
   cmd = "HideComments",
   keys = {
-    { "<leader>c/", function() require("hide-comments").toggle() end, desc = "Toggle hide comments" },
+    { "<leader>c/", function() require("hide-comments").set_navigation("skip") end, desc = "Skip comments" },
     { "<leader>c?", function() require("hide-comments").toggle_navigation() end, desc = "Toggle comment skip/reveal" },
   },
   opts = {},
@@ -47,7 +47,7 @@ return {
     "dunestorm333/hide-comments.nvim",
     cmd = "HideComments",
     keys = {
-      { "<leader>c/", function() require("hide-comments").toggle() end, desc = "Toggle hide comments" },
+      { "<leader>c/", function() require("hide-comments").set_navigation("skip") end, desc = "Skip comments" },
       { "<leader>c?", function() require("hide-comments").toggle_navigation() end, desc = "Toggle comment skip/reveal" },
     },
     opts = {},
