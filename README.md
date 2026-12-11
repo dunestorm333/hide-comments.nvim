@@ -84,9 +84,9 @@ Install `dunestorm333/hide-comments.nvim` as usual. Calling `setup()` is only ne
 | `:HideComments` | Toggle comments in the current buffer |
 | `:HideComments on` | Hide comments |
 | `:HideComments off` | Show comments |
-| `:HideComments navigation` | Switch between skipping and revealing hidden comments |
-| `:HideComments skip` | Cursor jumps past hidden comments |
-| `:HideComments reveal` | Moving onto a hidden comment shows that block |
+| `:HideComments navigation` | Switch between skipping and revealing hidden comments (hides comments if shown) |
+| `:HideComments skip` | Cursor jumps past hidden comments (hides comments if shown) |
+| `:HideComments reveal` | Moving onto a hidden comment shows that block (hides comments if shown) |
 
 ### Lua API
 

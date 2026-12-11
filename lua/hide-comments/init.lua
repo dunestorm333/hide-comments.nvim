@@ -250,6 +250,7 @@ function M.toggle(buf)
 end
 
 --- Set what happens when the cursor reaches a hidden comment: "skip", "reveal" or "none".
+--- Also hides comments in the current buffer if they are showing.
 function M.set_navigation(mode)
   if mode ~= "skip" and mode ~= "reveal" and mode ~= "none" then
     vim.notify("hide-comments: navigation must be 'skip', 'reveal' or 'none'", vim.log.levels.ERROR)
@@ -264,6 +265,8 @@ function M.set_navigation(mode)
   local buf = vim.api.nvim_get_current_buf()
   if M.is_hidden(buf) then
     on_cursor_moved(buf, vim.api.nvim_get_current_win())
+  else
+    M.hide(buf) -- changing the mode implies wanting comments hidden
   end
   redraw_status()
   vim.notify("hide-comments: navigation = " .. mode)
