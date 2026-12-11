@@ -30,6 +30,7 @@ Comments are found with treesitter, so it works in any language that has a parse
   keys = {
     { "<leader>c/", function() require("hide-comments").set_navigation("skip") end, desc = "Skip comments" },
     { "<leader>c?", function() require("hide-comments").toggle_navigation() end, desc = "Toggle comment skip/reveal" },
+    { "<leader>c.", function() require("hide-comments").toggle() end, desc = "Toggle reveal all comments" },
   },
   opts = {},
 }
@@ -49,6 +50,7 @@ return {
     keys = {
       { "<leader>c/", function() require("hide-comments").set_navigation("skip") end, desc = "Skip comments" },
       { "<leader>c?", function() require("hide-comments").toggle_navigation() end, desc = "Toggle comment skip/reveal" },
+      { "<leader>c.", function() require("hide-comments").toggle() end, desc = "Toggle reveal all comments" },
     },
     opts = {},
   },
