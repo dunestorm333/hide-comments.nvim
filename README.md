@@ -39,20 +39,33 @@ Comments are found with treesitter, so it works in any language that has a parse
 
 `require("hide-comments").status()` returns `Comments hidden (skip)` or `Comments hidden (reveal)` while comments are hidden in the current buffer, and an empty string otherwise.
 
-With LazyVim (lualine), add this spec:
+With LazyVim (lualine), add a lualine spec next to the plugin spec. To keep both in one file, such as `lua/plugins/hide-comments.lua`, return them as separate entries in a list:
 
 ```lua
-{
-  "nvim-lualine/lualine.nvim",
-  optional = true,
-  opts = function(_, opts)
-    table.insert(opts.sections.lualine_x, 1, {
-      function() return require("hide-comments").status() end,
-      cond = function() return package.loaded["hide-comments"] ~= nil and require("hide-comments").is_hidden() end,
-    })
-  end,
+return {
+  {
+    "dunestorm333/hide-comments.nvim",
+    cmd = "HideComments",
+    keys = {
+      { "<leader>c/", function() require("hide-comments").toggle() end, desc = "Toggle hide comments" },
+      { "<leader>c?", function() require("hide-comments").toggle_navigation() end, desc = "Toggle comment skip/reveal" },
+    },
+    opts = {},
+  },
+  {
+    "nvim-lualine/lualine.nvim",
+    optional = true,
+    opts = function(_, opts)
+      table.insert(opts.sections.lualine_x, 1, {
+        function() return require("hide-comments").status() end,
+        cond = function() return package.loaded["hide-comments"] ~= nil and require("hide-comments").is_hidden() end,
+      })
+    end,
+  },
 }
 ```
+
+Don't nest the lualine spec inside the hide-comments spec. lazy.nvim would then read the table as a list of specs and silently drop `keys`, `cmd` and `opts`, so the keymaps would never be created.
 
 With the built-in status line:
 
