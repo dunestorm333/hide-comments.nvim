@@ -48,6 +48,13 @@ require("hide-comments").hide({buf})                  *hide-comments.hide()*
 require("hide-comments").show({buf})                  *hide-comments.show()*
 require("hide-comments").is_hidden({buf})        *hide-comments.is_hidden()*
 
+require("hide-comments").status({buf})              *hide-comments.status()*
+    Return "Comments hidden (<mode>)" while comments are hidden, where
+    <mode> is the navigation mode, or "" when they are not. For use in a
+    status line, e.g. lualine or:
+>vim
+    set statusline=%f%=%{v:lua.require'hide-comments'.status()}
+<
 require("hide-comments").toggle_navigation()
                                          *hide-comments.toggle_navigation()*
     Switch between "skip" and "reveal" navigation.

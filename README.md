@@ -35,6 +35,31 @@ Comments are found with treesitter, so it works in any language that has a parse
 }
 ```
 
+### Status line
+
+`require("hide-comments").status()` returns `Comments hidden (skip)` or `Comments hidden (reveal)` while comments are hidden in the current buffer, and an empty string otherwise.
+
+With LazyVim (lualine), add this spec:
+
+```lua
+{
+  "nvim-lualine/lualine.nvim",
+  optional = true,
+  opts = function(_, opts)
+    table.insert(opts.sections.lualine_x, 1, {
+      function() return require("hide-comments").status() end,
+      cond = function() return package.loaded["hide-comments"] ~= nil and require("hide-comments").is_hidden() end,
+    })
+  end,
+}
+```
+
+With the built-in status line:
+
+```lua
+vim.o.statusline = "%f %h%m%r%=%{v:lua.require'hide-comments'.status()}  %l,%c  %P"
+```
+
 ### Other plugin managers
 
 Install `dunestorm333/hide-comments.nvim` as usual. Calling `setup()` is only needed to change the defaults.
@@ -58,6 +83,7 @@ hc.toggle()     -- toggle in the current buffer (or pass a buffer number)
 hc.hide()
 hc.show()
 hc.is_hidden()  -- true / false
+hc.status()     -- "Comments hidden (skip)" while hidden, "" otherwise
 hc.toggle_navigation()       -- switch between "skip" and "reveal"
 hc.set_navigation("reveal")  -- "skip", "reveal" or "none"
 ```

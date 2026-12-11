@@ -176,6 +176,19 @@ function M.is_hidden(buf)
   return vim.b[resolve(buf)].comments_hidden == true
 end
 
+--- Status line text: "Comments hidden (<mode>)" while comments are hidden,
+--- otherwise an empty string.
+function M.status(buf)
+  if not M.is_hidden(buf) then
+    return ""
+  end
+  return "Comments hidden (" .. M.config.navigation .. ")"
+end
+
+local function redraw_status()
+  vim.cmd("redrawstatus!")
+end
+
 function M.hide(buf)
   buf = resolve(buf)
   if vim.fn.has("nvim-0.11") == 0 then
@@ -216,6 +229,7 @@ function M.hide(buf)
   if buf == vim.api.nvim_get_current_buf() then
     on_cursor_moved(buf, vim.api.nvim_get_current_win())
   end
+  redraw_status()
 end
 
 function M.show(buf)
@@ -224,6 +238,7 @@ function M.show(buf)
   pcall(vim.api.nvim_del_augroup_by_name, "hide_comments_" .. buf)
   vim.b[buf].comments_hidden = false
   vim.b[buf].hide_comments_revealed = nil
+  redraw_status()
 end
 
 function M.toggle(buf)
@@ -250,6 +265,7 @@ function M.set_navigation(mode)
   if M.is_hidden(buf) then
     on_cursor_moved(buf, vim.api.nvim_get_current_win())
   end
+  redraw_status()
   vim.notify("hide-comments: navigation = " .. mode)
 end
 
