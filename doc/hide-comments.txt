@@ -31,6 +31,13 @@ them from the display. Trailing comments after code are left visible.
     Toggle, hide or show comments in the current buffer. Defaults to
     `toggle`.
 
+:HideComments navigation
+    Switch cursor navigation between "skip" and "reveal".
+
+:HideComments skip
+:HideComments reveal
+    Set cursor navigation. See |hide-comments-config|.
+
 ==============================================================================
 4. LUA API                                                 *hide-comments-api*
 
@@ -41,6 +48,14 @@ require("hide-comments").hide({buf})                  *hide-comments.hide()*
 require("hide-comments").show({buf})                  *hide-comments.show()*
 require("hide-comments").is_hidden({buf})        *hide-comments.is_hidden()*
 
+require("hide-comments").toggle_navigation()
+                                         *hide-comments.toggle_navigation()*
+    Switch between "skip" and "reveal" navigation.
+
+require("hide-comments").set_navigation({mode})
+                                            *hide-comments.set_navigation()*
+    Set navigation to "skip", "reveal" or "none". Applies to all buffers.
+
 ==============================================================================
 5. CONFIGURATION                                        *hide-comments-config*
 
@@ -49,12 +64,20 @@ Calling setup() is optional. Defaults:
     require("hide-comments").setup({
       update_events = { "TextChanged", "InsertLeave" },
       hide_on_cursor_line = false,
+      navigation = "skip",
     })
 <
 update_events         Events that re-scan the buffer while comments are
                       hidden.
 hide_on_cursor_line   Keep hidden lines hidden when the cursor is on them
                       in normal mode (adds "n" to 'concealcursor').
+navigation            What happens when the cursor reaches a hidden
+                      comment block (a run of consecutive comment lines):
+                      "skip"    move to the nearest visible line in the
+                                direction the cursor was moving.
+                      "reveal"  show that block until the cursor leaves
+                                it. Other comments stay hidden.
+                      "none"    do nothing (see hide_on_cursor_line).
 
 ==============================================================================
 6. NOTES                                                 *hide-comments-notes*

@@ -10,6 +10,11 @@ M.config = {
   update_events = { "TextChanged", "InsertLeave" },
   -- Keep comment lines hidden even when the cursor is on them (normal mode)
   hide_on_cursor_line = false,
+  -- What happens when the cursor reaches a hidden comment:
+  --   "skip"   - jump past it to the next visible line
+  --   "reveal" - show that comment block until the cursor leaves it
+  --   "none"   - do nothing (see hide_on_cursor_line)
+  navigation = "skip",
 }
 
 local function line(buf, row)
@@ -18,6 +23,10 @@ end
 
 local function resolve(buf)
   return (buf == nil or buf == 0) and vim.api.nvim_get_current_buf() or buf
+end
+
+local function cursor_row(win)
+  return vim.api.nvim_win_get_cursor(win)[1] - 1
 end
 
 local function prepare_window(win)
@@ -30,13 +39,23 @@ local function prepare_window(win)
 end
 
 --- Scan the buffer and conceal every whole-line comment.
+--- In "reveal" mode the block under the cursor is left visible.
 local function apply(buf)
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  vim.b[buf].hide_comments_revealed = nil
   local ok, parser = pcall(vim.treesitter.get_parser, buf)
   if not ok or not parser then
     vim.notify("hide-comments: no treesitter parser for this buffer", vim.log.levels.WARN)
     return false
   end
+
+  local keep
+  if M.config.navigation == "reveal" and buf == vim.api.nvim_get_current_buf() then
+    keep = cursor_row(0)
+  end
+
+  -- Collect whole-line comment ranges, then merge adjacent ones into blocks
+  local ranges = {}
   parser:parse(true)
   parser:for_each_tree(function(tree)
     local function walk(node)
@@ -48,11 +67,7 @@ local function apply(buf)
         end
         -- Only hide comments that occupy whole lines (skip trailing `code -- comment`)
         if line(buf, sr):sub(1, sc):match("^%s*$") and line(buf, er):sub(ec + 1):match("^%s*$") then
-          vim.api.nvim_buf_set_extmark(buf, ns, sr, 0, {
-            end_row = er,
-            end_col = #line(buf, er),
-            conceal_lines = "",
-          })
+          table.insert(ranges, { sr, er })
         end
         return
       end
@@ -62,7 +77,99 @@ local function apply(buf)
     end
     walk(tree:root())
   end)
+
+  table.sort(ranges, function(a, b)
+    return a[1] < b[1]
+  end)
+  local blocks = {}
+  for _, r in ipairs(ranges) do
+    local prev = blocks[#blocks]
+    if prev and r[1] <= prev[2] + 1 then
+      prev[2] = math.max(prev[2], r[2])
+    else
+      table.insert(blocks, { r[1], r[2] })
+    end
+  end
+
+  for _, b in ipairs(blocks) do
+    local sr, er = b[1], b[2]
+    if keep and sr <= keep and keep <= er then
+      vim.b[buf].hide_comments_revealed = { sr, er }
+    else
+      vim.api.nvim_buf_set_extmark(buf, ns, sr, 0, {
+        end_row = er,
+        end_col = #line(buf, er),
+        conceal_lines = "",
+      })
+    end
+  end
   return true
+end
+
+--- Return the 0-based start/end rows of the hidden range containing `row`, if any.
+local function hidden_range(buf, row)
+  local marks = vim.api.nvim_buf_get_extmarks(buf, ns, { row, 0 }, { row, -1 }, { overlap = true, details = true })
+  for _, m in ipairs(marks) do
+    local sr, er = m[2], m[4].end_row or m[2]
+    if sr <= row and row <= er then
+      return sr, er
+    end
+  end
+end
+
+--- If the cursor landed on a hidden line, move it to the nearest visible line
+--- in the direction it was travelling (or the other way at the buffer edge).
+local function skip_hidden(buf, win)
+  local row = cursor_row(win)
+  local prev = vim.w[win].hide_comments_prev_row
+  local last = vim.api.nvim_buf_line_count(buf) - 1
+
+  local function find(dir)
+    local r = row
+    while true do
+      local sr, er = hidden_range(buf, r)
+      if not sr then
+        return r
+      end
+      r = dir < 0 and sr - 1 or er + 1
+      if r < 0 or r > last then
+        return nil
+      end
+    end
+  end
+
+  local dir = (prev and row < prev) and -1 or 1
+  local target = find(dir) or find(-dir)
+  if target and target ~= row then
+    vim.api.nvim_win_call(win, function()
+      -- Keep the desired column, like a normal j/k would
+      local curswant = vim.fn.winsaveview().curswant
+      local col = vim.fn.virtcol2col(win, target + 1, curswant + 1)
+      vim.fn.winrestview({ lnum = target + 1, col = math.max(col - 1, 0), curswant = curswant })
+    end)
+  end
+end
+
+--- Show the comment block under the cursor; hide it again once the cursor leaves.
+local function reveal_at_cursor(buf, win)
+  local row = cursor_row(win)
+  local rev = vim.b[buf].hide_comments_revealed
+  if rev and rev[1] <= row and row <= rev[2] then
+    return -- still inside the revealed block
+  end
+  if rev or hidden_range(buf, row) then
+    apply(buf)
+  end
+end
+
+local function on_cursor_moved(buf, win)
+  local mode = M.config.navigation
+  if mode == "skip" then
+    skip_hidden(buf, win)
+  elseif mode == "reveal" then
+    reveal_at_cursor(buf, win)
+  end
+  vim.w[win].hide_comments_prev_row = cursor_row(win)
 end
 
 function M.is_hidden(buf)
@@ -99,6 +206,16 @@ function M.hide(buf)
       prepare_window(vim.api.nvim_get_current_win())
     end,
   })
+  vim.api.nvim_create_autocmd("CursorMoved", {
+    group = group,
+    buffer = buf,
+    callback = function()
+      on_cursor_moved(buf, vim.api.nvim_get_current_win())
+    end,
+  })
+  if buf == vim.api.nvim_get_current_buf() then
+    on_cursor_moved(buf, vim.api.nvim_get_current_win())
+  end
 end
 
 function M.show(buf)
@@ -106,6 +223,7 @@ function M.show(buf)
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   pcall(vim.api.nvim_del_augroup_by_name, "hide_comments_" .. buf)
   vim.b[buf].comments_hidden = false
+  vim.b[buf].hide_comments_revealed = nil
 end
 
 function M.toggle(buf)
@@ -114,6 +232,30 @@ function M.toggle(buf)
   else
     M.hide(buf)
   end
+end
+
+--- Set what happens when the cursor reaches a hidden comment: "skip", "reveal" or "none".
+function M.set_navigation(mode)
+  if mode ~= "skip" and mode ~= "reveal" and mode ~= "none" then
+    vim.notify("hide-comments: navigation must be 'skip', 'reveal' or 'none'", vim.log.levels.ERROR)
+    return
+  end
+  M.config.navigation = mode
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(b) and M.is_hidden(b) then
+      apply(b) -- re-hide a revealed block when leaving "reveal" mode
+    end
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  if M.is_hidden(buf) then
+    on_cursor_moved(buf, vim.api.nvim_get_current_win())
+  end
+  vim.notify("hide-comments: navigation = " .. mode)
+end
+
+--- Switch between "skip" and "reveal".
+function M.toggle_navigation()
+  M.set_navigation(M.config.navigation == "skip" and "reveal" or "skip")
 end
 
 --- Optional: override the default configuration.
